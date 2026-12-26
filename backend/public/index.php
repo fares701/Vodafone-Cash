@@ -44,6 +44,24 @@ $method = $_SERVER['REQUEST_METHOD'];
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $path = preg_replace('#^/api#', '', $path);
 
+// Serve the React frontend and its static assets.
+if ($method === 'GET') {
+    if ($path === '/') {
+        header('Content-Type: text/html; charset=utf-8');
+        readfile(__DIR__ . '/index.html');
+        exit;
+    }
+
+    $file = __DIR__ . $path;
+
+    if (is_file($file)) {
+        $mime = mime_content_type($file) ?: 'application/octet-stream';
+        header('Content-Type: ' . $mime);
+        readfile($file);
+        exit;
+    }
+}
+
 /** Automatically verify every pending receipt that has one unused transaction
  * with the exact same reference and amount. Requires an admin ID for the audit log.
  */
