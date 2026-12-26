@@ -1,6 +1,6 @@
 
 <?php
-declare(strict_types=1);
+
 
 define('DB_CHARSET', 'utf8mb4');
 define('SMS_INGEST_TOKEN', getenv('SMS_INGEST_TOKEN') ?: '');
