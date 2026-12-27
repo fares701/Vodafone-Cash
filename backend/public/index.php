@@ -233,13 +233,18 @@ try {
         if (!in_array($imageMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
             respond(415, ['error' => 'Stored file is not a supported image.']);
         }
-        header_remove('Content-Type');
-        header('Content-Type: ' . $imageMime);
-        header('Content-Length: ' . filesize($imageFile));
-        header('Cache-Control: private, no-store, max-age=0');
-        header('X-Content-Type-Options: nosniff');
-        readfile($imageFile);
-        exit;
+       while (ob_get_level() > 0) {
+    ob_end_clean();
+}
+
+header_remove();
+header('Content-Type: ' . $imageMime);
+header('Content-Length: ' . filesize($imageFile));
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+
+readfile($imageFile);
+exit;
     }
 
     if ($method === 'POST' && $path === '/receipts') {
