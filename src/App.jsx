@@ -28,7 +28,7 @@ function PublicReceiptImage({ id }) {
       alt={`Verified payment receipt ${id}`}
       loading="lazy"
       style={{display:'block',width:'100%',maxWidth:360,maxHeight:440,objectFit:'contain',borderRadius:12,border:'1px solid #ddd',background:'#f7f7f7'}}
-      onError={e=>{e.currentTarget.style.display='none';e.currentTarget.nextSibling.style.display='block'}}
+      onError={e=>console.error('Receipt image failed:', e.currentTarget.src, e.currentTarget.complete, e.currentTarget.naturalWidth)}
     />
     <small style={{display:'none',color:'#b45309'}}>Receipt image unavailable.</small>
   </div>
