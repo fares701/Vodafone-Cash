@@ -90,7 +90,53 @@ export default function App() {
   const login = async e => {e.preventDefault();await run(async()=>{const x=await api('/login',json('POST',auth));setMe(x.user);setPage('public');setMessage('Welcome back.');await refresh(x.user)})}
   const register = async e => {e.preventDefault();await run(async()=>{await api('/register',json('POST',auth));setMessage('Account created. Log in now.');setPage('login')})}
   const logout = async()=>run(async()=>{await api('/logout',{method:'POST'});setMe(null);setPage('public');setMessage('Logged out.')})
-  const upload = async e => {e.preventDefault();await run(async()=>{const fd=new FormData();fd.append('amount',receipt.amount);fd.append('reference',receipt.reference);fd.append('receipt',receipt.file);await api('/receipts',{method:'POST',body:fd});setMessage('Receipt uploaded for review.');setReceipt({amount:'',reference:'',file:null});await refresh()})}
+ 
+const upload = async e => {
+  e.preventDefault();
+
+  await run(async () => {
+    const fd = new FormData();
+    fd.append('amount', receipt.amount);
+    fd.append('reference', receipt.reference);
+    fd.append('receipt', receipt.file);
+
+    const result = await api('/receipts', {
+      method: 'POST',
+      body: fd
+    });
+
+    const receiptId = result.receipt_id;
+
+    setReceipt({ amount: '', reference: '', file: null });
+
+    // Keep checking this receipt until it gets a final decision.
+    while (true) {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      const data = await api('/my-receipts');
+      const submittedReceipt = data.receipts.find(
+        r => Number(r.id) === Number(receiptId)
+      );
+
+      if (!submittedReceipt) {
+        throw new Error('Could not find the submitted receipt.');
+      }
+
+      if (submittedReceipt.status === 'verified') {
+        setMessage('✓ تم التحقق بنجاح');
+        break;
+      }
+
+      if (submittedReceipt.status === 'rejected') {
+        setMessage('✕ فشل التحقق');
+        break;
+      }
+    }
+
+    await refresh();
+  });
+};
+
   const addTx = async e => {e.preventDefault();await run(async()=>{await api('/admin/transactions',json('POST',tx));setMessage('Transaction entered.');setTx({...tx,external_id:'',reference:'',amount:''});await refresh()})}
   const decide = (id,decision)=>run(async()=>{await api(`/admin/receipts/${id}/decision`,json('POST',{decision}));setMessage('Decision saved.');await refresh()})
   return <div className="shell">
