@@ -1,6 +1,6 @@
 
 <?php
-declare(strict_types=1);
+
 require_once __DIR__ . '/../config.php';
 
 ini_set('session.use_strict_mode', '1');
