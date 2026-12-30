@@ -279,64 +279,45 @@ export default function App() {
   // =====================================================
   // IMMEDIATE RECEIPT UPLOAD AND VERIFICATION
   // =====================================================
-  const upload = async e => {
-    e.preventDefault()
 
-    setUploadResult('')
+const upload = async e => {
+  e.preventDefault();
 
-    await run(async () => {
-      const fd = new FormData()
+  setUploadResult('');
+  setError('');
 
-      fd.append('amount', receipt.amount)
-      fd.append('reference', receipt.reference)
-      fd.append('receipt', receipt.file)
+  await run(async () => {
+    const fd = new FormData();
 
-      // Send receipt to backend.
-      const result = await api('/receipts', {
-        method: 'POST',
-        body: fd
-      })
+    fd.append('amount', receipt.amount);
+    fd.append('reference', receipt.reference);
+    fd.append('receipt', receipt.file);
 
-      // Read the final decision returned by PHP immediately.
-      if (result.status === 'verified') {
-        setUploadResult('✓ تم التحقق بنجاح')
-      } else if (result.status === 'rejected') {
-        setUploadResult('✕ فشل التحقق')
-      } else {
-        throw new Error('Unexpected verification response.')
-      }
+    const result = await api('/receipts', {
+      method: 'POST',
+      body: fd
+    });
 
-      // Clear the upload form.
-      setReceipt({
-        amount: '',
-        reference: '',
-        file: null
-      })
+    if (result.status === 'verified') {
+      setUploadResult('matched');
+    } else if (result.status === 'rejected') {
+      setUploadResult('rejected');
+    } else {
+      throw new Error(
+        'السيرفر لم يرجع نتيجة تحقق صحيحة. راجع استجابة الـ API.'
+      );
+    }
 
-      // Refresh receipt lists and public transactions.
-      await refresh()
-    })
-  }
+    setReceipt({
+      amount: '',
+      reference: '',
+      file: null
+    });
 
-  // Add admin transaction.
-  const addTx = async e => {
-    e.preventDefault()
+    await refresh();
+  });
+};
 
-    await run(async () => {
-      await api('/admin/transactions', json('POST', tx))
-
-      setMessage('Transaction entered.')
-
-      setTx({
-        ...tx,
-        external_id: '',
-        reference: '',
-        amount: ''
-      })
-
-      await refresh()
-    })
-  }
 
   // Admin manual decision for old pending receipts.
   const decide = (id, decision) => run(async () => {
