@@ -72,6 +72,7 @@ export default function App() {
   const [receipt,setReceipt] = useState({amount:'',reference:'',file:null})
   const [tx,setTx] = useState({external_id:'',reference:'',amount:'',received_at:new Date().toISOString().slice(0,16)})
   const [busy,setBusy] = useState(false)
+  const [uploadResult, setUploadResult] = useState('')
 
   const refresh = async (user=me) => {
     try {
@@ -93,7 +94,7 @@ export default function App() {
  
 const upload = async e => {
   e.preventDefault();
-
+  setUploadResult('')
   await run(async () => {
     const fd = new FormData();
     fd.append('amount', receipt.amount);
@@ -123,12 +124,12 @@ const upload = async e => {
       }
 
       if (submittedReceipt.status === 'verified') {
-        setMessage('✓ تم التحقق بنجاح');
+        setUploadResult('✓ تم التحقق بنجاح');
         break;
       }
 
       if (submittedReceipt.status === 'rejected') {
-        setMessage('✕ فشل التحقق');
+      setUploadResult('✕ فشل التحقق');
         break;
       }
     }
@@ -147,10 +148,16 @@ const upload = async e => {
       {message&&<div className="notice">{message}</div>}{error&&<div className="error">{error}</div>}
       {page==='public'&&<><section className="hero"><span className="eyebrow">PUBLIC TRANSACTION FEED</span><h1>Verified payments.<br/><em>Nothing else.</em></h1><p>Verified receipts, their uploaded images, and matched transaction details.</p></section><section className="panel"><div className="panelhead"><div><h2>Verified transactions</h2><p>Latest confirmed receipts</p></div><span className="pill green">● Verified only</span></div>{publicRows.length===0?<p className="empty">No verified transactions yet.</p>:publicRows.map(r=><article key={r.id} style={{padding:'22px 0',borderBottom:'1px solid #e5e7eb'}}><div className="transaction"><div><b>Receipt #{r.id} · {Number(r.amount).toFixed(2)} EGP</b><small>Submitted reference: {r.reference_code} · {r.date}</small></div><span className="pill green">Verified</span></div><PublicReceiptImage id={r.id}/><PublicTransactionDetails receipt={r}/></article>)}</section></>}
       {(page==='login'||page==='register')&&<section className="formpanel"><span className="eyebrow">ACCOUNT</span><h1>{page==='login'?'Welcome back':'Create account'}</h1><form onSubmit={page==='login'?login:register}><label>Username<input required minLength="3" maxLength="60" value={auth.username} onChange={e=>setAuth({...auth,username:e.target.value})}/></label><label>Password<input required type="password" minLength="10" value={auth.password} onChange={e=>setAuth({...auth,password:e.target.value})}/></label><button className="primary full" disabled={busy}>{page==='login'?'Login':'Create account'}</button></form><p className="switch" onClick={()=>setPage(page==='login'?'register':'login')}>{page==='login'?'Need an account? Register':'Already registered? Login'}</p></section>}
-      {page==='upload'&&<section className="formpanel"><span className="eyebrow">PAYMENT SUBMISSION</span><h1>Upload receipt</h1><p>Enter the amount and transaction reference exactly as shown on the receipt. Submission does not mean payment is verified.</p><form onSubmit={upload}><label>Amount (EGP)<input type="number" min="0.01" step="0.01" required value={receipt.amount} onChange={e=>setReceipt({...receipt,amount:e.target.value})}/></label><label>Transaction reference<input required value={receipt.reference} onChange={e=>setReceipt({...receipt,reference:e.target.value})}/></label><label>Receipt image<input type="file" accept="image/jpeg,image/png,image/webp" required onChange={e=>setReceipt({...receipt,file:e.target.files[0]})}/><small>JPG, PNG or WEBP · Maximum 5 MB</small></label><button className="primary full" disabled={busy||!receipt.file}>Submit receipt</button></form></section>}
+      {page==='upload'&&<section className="formpanel"><span className="eyebrow">PAYMENT SUBMISSION</span><h1>Upload receipt</h1><p>Enter the amount and transaction reference exactly as shown on the receipt. Submission does not mean payment is verified.</p><form onSubmit={upload}><label>Amount (EGP)<input type="number" min="0.01" step="0.01" required value={receipt.amount} onChange={e=>setReceipt({...receipt,amount:e.target.value})}/></label><label>Transaction reference<input required value={receipt.reference} onChange={e=>setReceipt({...receipt,reference:e.target.value})}/></label><label>Receipt image<input type="file" accept="image/jpeg,image/png,image/webp" required onChange={e=>setReceipt({...receipt,file:e.target.files[0]})}/><small>JPG, PNG or WEBP · Maximum 5 MB</small></label><button className="primary full" disabled={busy||!receipt.file}>Submit receipt</button></form>
+{uploadResult && (
+  <div className={uploadResult.startsWith('✓') ? 'notice' : 'error'}>
+    {uploadResult}
+  </div>
+)}
+</section>}
       {page==='mine'&&<section className="panel"><h2>My submissions</h2>{mine.length===0?<p className="empty">You have not uploaded any receipts.</p>:mine.map(r=><article key={r.id} style={{padding:'18px 0',borderBottom:'1px solid #e5e7eb'}}><div className="transaction"><div><b>Receipt #{r.id} · {Number(r.amount).toFixed(2)} EGP</b><small>Submitted {r.created_at} · Reference: {r.reference_code}</small></div><span className={`pill ${r.status==='verified'?'green':r.status==='rejected'?'red':'yellow'}`}>{r.status}</span></div><ReceiptImage id={r.id}/><TransactionDetails receipt={r}/></article>)}</section>}
       {page==='admin'&&me?.role==='admin'&&<><section className="formpanel wide"><span className="eyebrow">ADMIN · TEST / TRUSTED RECORD ENTRY</span><h2>Add incoming transaction</h2><p>Prototype only: enter a transaction after independently confirming it. This form does not read SMS.</p><form onSubmit={addTx} className="two"><label>Unique source transaction ID<input required value={tx.external_id} onChange={e=>setTx({...tx,external_id:e.target.value})}/></label><label>Receipt reference<input required value={tx.reference} onChange={e=>setTx({...tx,reference:e.target.value})}/></label><label>Amount (EGP)<input type="number" min="0.01" step="0.01" required value={tx.amount} onChange={e=>setTx({...tx,amount:e.target.value})}/></label><label>Received at<input type="datetime-local" required value={tx.received_at} onChange={e=>setTx({...tx,received_at:e.target.value})}/></label><button className="primary">Add transaction record</button></form></section><section className="panel"><h2>All receipt submissions</h2>{pending.length===0?<p className="empty">No receipts have been submitted.</p>:pending.map(r=><article key={r.id} style={{padding:'20px 0',borderBottom:'1px solid #e5e7eb'}}><div className="review"><div><b>Receipt #{r.id} · {Number(r.amount).toFixed(2)} EGP</b><small>User: {r.username} · Submitted reference: {r.reference_code} · {r.created_at}</small></div><span className={`pill ${r.status==='verified'?'green':r.status==='rejected'?'red':'yellow'}`}>{r.status}</span></div><ReceiptImage id={r.id}/><TransactionDetails receipt={r}/>{r.status==='pending'&&<div className="actions" style={{marginTop:12}}><button onClick={()=>decide(r.id,'verified')}>Verify match</button><button className="danger" onClick={()=>decide(r.id,'rejected')}>Reject</button></div>}</article>)}</section><section className="panel"><h2>Recorded transactions</h2>{transactions.map(t=><div className="transaction" key={t.id}><div><b>{Number(t.amount).toFixed(2)} EGP · {t.reference_code}</b><small>{t.external_id} · {t.received_at}</small></div><span className="pill">Recorded</span></div>)}</section></>}
     </main>
-    <footer>Prototype · Do not use for real payment verification until an authenticated payment source is integrated.</footer>
+    <footer>By Fares</footer>
   </div>
 }
