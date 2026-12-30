@@ -94,46 +94,47 @@ export default function App() {
  
 const upload = async e => {
   e.preventDefault();
-  setUploadResult('')
+  setUploadResult('');
+
   await run(async () => {
     const fd = new FormData();
     fd.append('amount', receipt.amount);
     fd.append('reference', receipt.reference);
     fd.append('receipt', receipt.file);
 
+    // Upload the receipt.
     const result = await api('/receipts', {
       method: 'POST',
       body: fd
     });
 
-    const receiptId = result.receipt_id;
+    // Get the receipt's final status immediately.
+    const data = await api('/my-receipts');
 
-    setReceipt({ amount: '', reference: '', file: null });
+    const submittedReceipt = data.receipts.find(
+      r => Number(r.id) === Number(result.receipt_id)
+    );
 
-    // Keep checking this receipt until it gets a final decision.
-    while (true) {
-      await new Promise(resolve => setTimeout(resolve, 3000));
-
-      const data = await api('/my-receipts');
-      const submittedReceipt = data.receipts.find(
-        r => Number(r.id) === Number(receiptId)
-      );
-
-      if (!submittedReceipt) {
-        throw new Error('Could not find the submitted receipt.');
-      }
-
-      if (submittedReceipt.status === 'verified') {
-        setUploadResult('✓ تم التحقق بنجاح');
-        break;
-      }
-
-      if (submittedReceipt.status === 'rejected') {
-      setUploadResult('✕ فشل التحقق');
-        break;
-      }
+    if (!submittedReceipt) {
+      throw new Error('Could not find the submitted receipt.');
     }
 
+    if (submittedReceipt.status === 'verified') {
+      setUploadResult('✓ تم التحقق بنجاح');
+    } else if (submittedReceipt.status === 'rejected') {
+      setUploadResult('✕ فشل التحقق');
+    } else {
+      throw new Error('The receipt has not received a final decision.');
+    }
+
+    // Clear the form.
+    setReceipt({
+      amount: '',
+      reference: '',
+      file: null
+    });
+
+    // Refresh the displayed receipts.
     await refresh();
   });
 };
